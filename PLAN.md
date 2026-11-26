@@ -47,7 +47,7 @@ Test each step in the browser, then commit it to Git.
   *Test:* searching "Paris" shows more than one Paris.
 - [x] **3. Pick a place and show its elevation:** clicking a match shows its name, coordinates and elevation.
   *Test:* "Zermatt" shows a high elevation.
-- [ ] **4. Current weather in °C and °F:** temperature, description and wind.
+- [x] **4. Current weather in °C and °F:** temperature, description and wind.
   *Test:* 0 °C shows as 32 °F, and the values match a weather site.
 - [ ] **5. Loading and error messages:** "Loading…", "No places found" and "No internet connection".
   *Test:* search "xyzxyz", then try with Wi-Fi off.
