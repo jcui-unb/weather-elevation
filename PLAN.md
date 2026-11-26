@@ -45,7 +45,7 @@ Test each step in the browser, then commit it to Git.
   *Test:* open `index.html` and check how it looks.
 - [x] **2. City search:** type a name, click Search, see a list of matches.
   *Test:* searching "Paris" shows more than one Paris.
-- [ ] **3. Pick a place and show its elevation:** clicking a match shows its name, coordinates and elevation.
+- [x] **3. Pick a place and show its elevation:** clicking a match shows its name, coordinates and elevation.
   *Test:* "Zermatt" shows a high elevation.
 - [ ] **4. Current weather in °C and °F:** temperature, description and wind.
   *Test:* 0 °C shows as 32 °F, and the values match a weather site.

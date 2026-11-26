@@ -46,6 +46,17 @@ h1 {
   color: #555;
 }
 
+/* Matches are clickable: hand pointer, highlight on hover */
+#matches li {
+  cursor: pointer;
+  padding: 2px 0;
+}
+
+#matches li:hover {
+  color: #0057b8;
+  text-decoration: underline;
+}
+
 /* The large temperature line */
 .big {
   font-size: 2rem;

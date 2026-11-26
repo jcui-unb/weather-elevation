@@ -2,6 +2,9 @@
 const cityInput = document.getElementById("city-input");
 const searchButton = document.getElementById("search-button");
 const matchesList = document.getElementById("matches");
+const placeNameText = document.getElementById("place-name");
+const coordinatesText = document.getElementById("coordinates");
+const elevationText = document.getElementById("elevation");
 
 // Ask Open-Meteo for places that match the typed name
 async function searchCity() {
@@ -33,8 +36,35 @@ function showMatches(places) {
 
     const item = document.createElement("li");
     item.textContent = label;
+
+    // When this place is clicked, show its details
+    item.addEventListener("click", function () {
+      choosePlace(label, place.latitude, place.longitude);
+    });
+
     matchesList.appendChild(item);
   }
+}
+
+// Show the chosen place's name, coordinates and elevation
+async function choosePlace(label, latitude, longitude) {
+  // Round to 2 decimals (about 1 km)
+  const lat = latitude.toFixed(2);
+  const lon = longitude.toFixed(2);
+
+  placeNameText.textContent = label;
+  coordinatesText.textContent = "Coordinates: " + lat + ", " + lon;
+  elevationText.textContent = "Elevation: ... m above sea level";
+
+  const url =
+    "https://api.open-meteo.com/v1/elevation?latitude=" + lat +
+    "&longitude=" + lon;
+
+  const response = await fetch(url);
+  const data = await response.json();
+  const meters = Math.round(data.elevation[0]); // answer looks like {"elevation":[1608.0]}
+
+  elevationText.textContent = "Elevation: " + meters + " m above sea level";
 }
 
 // Run the search when the button is clicked...
