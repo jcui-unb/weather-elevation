@@ -1,0 +1,48 @@
+// Find the parts of the page we need (by their id in index.html)
+const cityInput = document.getElementById("city-input");
+const searchButton = document.getElementById("search-button");
+const matchesList = document.getElementById("matches");
+
+// Ask Open-Meteo for places that match the typed name
+async function searchCity() {
+  const name = cityInput.value.trim();
+  if (name === "") {
+    return; // nothing typed, so do nothing
+  }
+
+  const url =
+    "https://geocoding-api.open-meteo.com/v1/search?name=" +
+    encodeURIComponent(name) +
+    "&count=5&language=en&format=json";
+
+  const response = await fetch(url); // send the request and wait
+  const data = await response.json(); // read the answer as data
+  const places = data.results || []; // no matches means no "results"
+
+  showMatches(places);
+}
+
+// Put each matching place in the list on the page
+function showMatches(places) {
+  matchesList.innerHTML = ""; // clear the old list first
+
+  for (const place of places) {
+    // Build a label like "Paris, Île-de-France, France", skipping empty parts
+    const parts = [place.name, place.admin1, place.country];
+    const label = parts.filter(Boolean).join(", ");
+
+    const item = document.createElement("li");
+    item.textContent = label;
+    matchesList.appendChild(item);
+  }
+}
+
+// Run the search when the button is clicked...
+searchButton.addEventListener("click", searchCity);
+
+// ...or when Enter is pressed in the search box
+cityInput.addEventListener("keydown", function (event) {
+  if (event.key === "Enter") {
+    searchCity();
+  }
+});
