@@ -9,7 +9,7 @@ body {
 
 /* The white box that holds everything */
 .card {
-  max-width: 420px;
+  max-width: 900px;
   margin: 40px auto;
   background: #fff;
   padding: 24px;
@@ -57,11 +57,83 @@ h1 {
   text-decoration: underline;
 }
 
-/* The large temperature line */
-.big {
-  font-size: 2rem;
+/* 4 columns side by side */
+.compare {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 12px;
+  margin: 16px 0;
+}
+
+/* Phones and small tablets: one city per row, listed top to bottom */
+@media (max-width: 760px) {
+  .compare {
+    grid-template-columns: 1fr;
+  }
+
+  .column {
+    min-height: 0; /* no need for tall boxes when stacked */
+  }
+
+  .card {
+    margin: 0 auto; /* use the whole phone screen, no big gap at the top */
+  }
+}
+
+/* One city column */
+.column {
+  position: relative; /* lets the × button sit in the top-right corner */
+  border: 1px solid #ccd;
+  border-radius: 8px;
+  padding: 12px;
+  min-height: 180px;
+}
+
+.column p {
+  margin: 4px 0;
+}
+
+/* Empty column: dashed border, grey text in the middle */
+.column.empty {
+  border-style: dashed;
+  color: #999;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+}
+
+.column .name {
   font-weight: bold;
-  margin: 8px 0;
+  padding-right: 20px; /* leave room for the × button */
+}
+
+.column .region,
+.column .coords {
+  font-size: 0.8rem;
+  color: #777;
+}
+
+.column .temp {
+  font-size: 1.3rem;
+  font-weight: bold;
+  margin: 10px 0 6px;
+}
+
+/* The × button */
+.remove {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  border: none;
+  background: none;
+  font-size: 1.2rem;
+  color: #888;
+  cursor: pointer;
+}
+
+.remove:hover {
+  color: #c00;
 }
 
 /* Small grey status line at the bottom */

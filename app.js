@@ -2,12 +2,7 @@
 const cityInput = document.getElementById("city-input");
 const searchButton = document.getElementById("search-button");
 const matchesList = document.getElementById("matches");
-const placeNameText = document.getElementById("place-name");
-const coordinatesText = document.getElementById("coordinates");
-const elevationText = document.getElementById("elevation");
-const temperatureText = document.getElementById("temperature");
-const descriptionText = document.getElementById("description");
-const windText = document.getElementById("wind");
+const compareArea = document.getElementById("compare");
 
 // Open-Meteo sends the weather as a code number. This table turns it into words.
 const weatherWords = {
@@ -41,6 +36,13 @@ const weatherWords = {
   99: "Thunderstorm with heavy hail",
 };
 
+// The 4 comparison columns. "null" means the column is empty.
+const columns = [null, null, null, null];
+let addCounter = 0; // goes up by 1 for each city added, so we know which is oldest
+
+// The name under which the 4 cities are saved in the browser's storage
+const STORAGE_KEY = "weather-elevation-cities";
+
 // Ask Open-Meteo for places that match the typed name
 async function searchCity() {
   const name = cityInput.value.trim();
@@ -72,44 +74,131 @@ function showMatches(places) {
     const item = document.createElement("li");
     item.textContent = label;
 
-    // When this place is clicked, show its details
+    // When this place is clicked, add it to the comparison
     item.addEventListener("click", function () {
-      choosePlace(label, place.latitude, place.longitude);
+      addCity(place);
     });
 
     matchesList.appendChild(item);
   }
 }
 
-// Show the chosen place's name, coordinates and elevation
-async function choosePlace(label, latitude, longitude) {
+// Add a city to the first empty column (or replace the oldest one)
+async function addCity(place) {
   // Round to 2 decimals (about 1 km)
-  const lat = latitude.toFixed(2);
-  const lon = longitude.toFixed(2);
+  const lat = place.latitude.toFixed(2);
+  const lon = place.longitude.toFixed(2);
 
-  placeNameText.textContent = label;
-  coordinatesText.textContent = "Coordinates: " + lat + ", " + lon;
-  elevationText.textContent = "Elevation: ... m above sea level";
+  // Skip it if this city is already shown
+  for (const city of columns) {
+    if (city !== null && city.lat === lat && city.lon === lon) {
+      return;
+    }
+  }
 
+  // Pick a column: the first empty one, or else the oldest city
+  let index = columns.indexOf(null);
+  if (index === -1) {
+    index = 0;
+    for (let i = 1; i < columns.length; i++) {
+      if (columns[i].order < columns[index].order) {
+        index = i;
+      }
+    }
+  }
+
+  addCounter = addCounter + 1;
+  const city = {
+    name: place.name,
+    region: [place.admin1, place.country].filter(Boolean).join(", "),
+    lat: lat,
+    lon: lon,
+    order: addCounter,
+    elevation: null, // null means "still loading"
+    weather: null,
+  };
+  columns[index] = city;
+  saveColumns();
+  showColumns(); // show the new column right away, with "..." while loading
+
+  await loadCityData(city);
+}
+
+// Fetch a city's elevation and weather, and redraw after each answer
+async function loadCityData(city) {
+  city.elevation = await getElevation(city.lat, city.lon);
+  showColumns();
+
+  city.weather = await getWeather(city.lat, city.lon);
+  showColumns();
+}
+
+// Save the 4 cities (name and coordinates only) in the browser's storage
+function saveColumns() {
+  const toSave = columns.map(function (city) {
+    if (city === null) {
+      return null;
+    }
+    return {
+      name: city.name,
+      region: city.region,
+      lat: city.lat,
+      lon: city.lon,
+      order: city.order,
+    };
+  });
+
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(toSave));
+  } catch (error) {
+    // Storage can be blocked (e.g. private windows). The page still works, it just won't remember.
+  }
+}
+
+// When the page opens, bring back the saved cities and fetch fresh data for them
+function loadSavedColumns() {
+  let saved = null;
+  try {
+    saved = JSON.parse(localStorage.getItem(STORAGE_KEY));
+  } catch (error) {
+    return; // nothing usable saved, so start with empty columns
+  }
+
+  if (!Array.isArray(saved) || saved.length !== columns.length) {
+    return;
+  }
+
+  for (let i = 0; i < columns.length; i++) {
+    const city = saved[i];
+    if (city !== null) {
+      city.elevation = null; // "..." until fresh data arrives
+      city.weather = null;
+      columns[i] = city;
+      addCounter = Math.max(addCounter, city.order); // keep "oldest" working
+    }
+  }
+
+  showColumns();
+  for (const city of columns) {
+    if (city !== null) {
+      loadCityData(city);
+    }
+  }
+}
+
+// Ask Open-Meteo for the elevation, in whole meters
+async function getElevation(lat, lon) {
   const url =
     "https://api.open-meteo.com/v1/elevation?latitude=" + lat +
     "&longitude=" + lon;
 
   const response = await fetch(url);
-  const data = await response.json();
-  const meters = Math.round(data.elevation[0]); // answer looks like {"elevation":[1608.0]}
-
-  elevationText.textContent = "Elevation: " + meters + " m above sea level";
-
-  await showWeather(lat, lon);
+  const data = await response.json(); // looks like {"elevation":[1608.0]}
+  return Math.round(data.elevation[0]);
 }
 
-// Ask Open-Meteo for the current weather and show it
-async function showWeather(lat, lon) {
-  temperatureText.textContent = "... °C / ... °F";
-  descriptionText.textContent = "...";
-  windText.textContent = "Wind: ... km/h";
-
+// Ask Open-Meteo for the current weather
+async function getWeather(lat, lon) {
   const url =
     "https://api.open-meteo.com/v1/forecast?latitude=" + lat +
     "&longitude=" + lon +
@@ -119,12 +208,61 @@ async function showWeather(lat, lon) {
   const data = await response.json();
   const now = data.current; // e.g. {"temperature_2m":3.2, "weather_code":61, "wind_speed_10m":12.4}
 
-  const celsius = Math.round(now.temperature_2m);
-  const fahrenheit = Math.round(now.temperature_2m * 9 / 5 + 32);
+  return {
+    celsius: Math.round(now.temperature_2m),
+    fahrenheit: Math.round(now.temperature_2m * 9 / 5 + 32),
+    description: weatherWords[now.weather_code] || "Unknown weather",
+    wind: Math.round(now.wind_speed_10m),
+  };
+}
 
-  temperatureText.textContent = celsius + " °C / " + fahrenheit + " °F";
-  descriptionText.textContent = weatherWords[now.weather_code] || "Unknown weather";
-  windText.textContent = "Wind: " + Math.round(now.wind_speed_10m) + " km/h";
+// Redraw all 4 columns from the "columns" list
+function showColumns() {
+  compareArea.innerHTML = ""; // clear, then build each column again
+
+  for (let i = 0; i < columns.length; i++) {
+    const city = columns[i];
+    const box = document.createElement("div");
+
+    if (city === null) {
+      box.className = "column empty";
+      box.textContent = "Search to add a city";
+    } else {
+      box.className = "column";
+
+      // Remove button (×) empties this column
+      const removeButton = document.createElement("button");
+      removeButton.className = "remove";
+      removeButton.textContent = "×";
+      removeButton.title = "Remove this city";
+      removeButton.addEventListener("click", function () {
+        columns[i] = null;
+        saveColumns();
+        showColumns();
+      });
+      box.appendChild(removeButton);
+
+      // Lines in the same order in every column, so they line up for comparing
+      const w = city.weather;
+      addLine(box, "name", city.name);
+      addLine(box, "region", city.region);
+      addLine(box, "temp", w ? w.celsius + " °C / " + w.fahrenheit + " °F" : "...");
+      addLine(box, "", w ? w.description : "...");
+      addLine(box, "", "Wind " + (w ? w.wind : "...") + " km/h");
+      addLine(box, "", "Elev. " + (city.elevation !== null ? city.elevation : "...") + " m");
+      addLine(box, "coords", city.lat + ", " + city.lon);
+    }
+
+    compareArea.appendChild(box);
+  }
+}
+
+// Add one line of text to a column
+function addLine(box, className, text) {
+  const line = document.createElement("p");
+  line.className = className;
+  line.textContent = text;
+  box.appendChild(line);
 }
 
 // Run the search when the button is clicked...
@@ -136,3 +274,7 @@ cityInput.addEventListener("keydown", function (event) {
     searchCity();
   }
 });
+
+// When the page first opens: show the 4 columns, then bring back any saved cities
+showColumns();
+loadSavedColumns();
