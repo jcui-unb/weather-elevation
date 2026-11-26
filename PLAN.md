@@ -41,7 +41,7 @@ Notes:
 ## Build steps
 Test each step in the browser, then commit it to Git.
 
-- [ ] **1. Page layout:** HTML and CSS with placeholder text.
+- [x] **1. Page layout:** HTML and CSS with placeholder text.
   *Test:* open `index.html` and check how it looks.
 - [ ] **2. City search:** type a name, click Search, see a list of matches.
   *Test:* searching "Paris" shows more than one Paris.
