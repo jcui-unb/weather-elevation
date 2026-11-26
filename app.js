@@ -3,6 +3,10 @@ const cityInput = document.getElementById("city-input");
 const searchButton = document.getElementById("search-button");
 const matchesList = document.getElementById("matches");
 const compareArea = document.getElementById("compare");
+const statusText = document.getElementById("status");
+
+// The message shown when an internet request fails
+const OFFLINE_MESSAGE = "Could not reach the weather service. Check your internet and try again.";
 
 // Open-Meteo sends the weather as a code number. This table turns it into words.
 const weatherWords = {
@@ -55,11 +59,28 @@ async function searchCity() {
     encodeURIComponent(name) +
     "&count=5&language=en&format=json";
 
-  const response = await fetch(url); // send the request and wait
-  const data = await response.json(); // read the answer as data
-  const places = data.results || []; // no matches means no "results"
+  statusText.textContent = "Searching…";
 
-  showMatches(places);
+  // "try" the request; if anything goes wrong, the "catch" part runs instead
+  try {
+    const response = await fetch(url); // send the request and wait
+    if (!response.ok) {
+      throw new Error("Search service answered with an error");
+    }
+    const data = await response.json(); // read the answer as data
+    const places = data.results || []; // no matches means no "results"
+
+    showMatches(places);
+
+    if (places.length === 0) {
+      statusText.textContent = 'No places found for "' + name + '". Try another name.';
+    } else {
+      statusText.textContent = "Click a place to add it.";
+    }
+  } catch (error) {
+    matchesList.innerHTML = "";
+    statusText.textContent = OFFLINE_MESSAGE;
+  }
 }
 
 // Put each matching place in the list on the page
@@ -125,11 +146,22 @@ async function addCity(place) {
 }
 
 // Fetch a city's elevation and weather, and redraw after each answer
+// If a request fails, that value becomes "error" and the column shows "Not available"
 async function loadCityData(city) {
-  city.elevation = await getElevation(city.lat, city.lon);
+  try {
+    city.elevation = await getElevation(city.lat, city.lon);
+  } catch (error) {
+    city.elevation = "error";
+    statusText.textContent = OFFLINE_MESSAGE;
+  }
   showColumns();
 
-  city.weather = await getWeather(city.lat, city.lon);
+  try {
+    city.weather = await getWeather(city.lat, city.lon);
+  } catch (error) {
+    city.weather = "error";
+    statusText.textContent = OFFLINE_MESSAGE;
+  }
   showColumns();
 }
 
@@ -193,7 +225,13 @@ async function getElevation(lat, lon) {
     "&longitude=" + lon;
 
   const response = await fetch(url);
+  if (!response.ok) {
+    throw new Error("Elevation service answered with an error");
+  }
   const data = await response.json(); // looks like {"elevation":[1608.0]}
+  if (!data.elevation || typeof data.elevation[0] !== "number") {
+    throw new Error("No elevation in the answer");
+  }
   return Math.round(data.elevation[0]);
 }
 
@@ -205,8 +243,14 @@ async function getWeather(lat, lon) {
     "&current=temperature_2m,weather_code,wind_speed_10m&timezone=auto";
 
   const response = await fetch(url);
+  if (!response.ok) {
+    throw new Error("Weather service answered with an error");
+  }
   const data = await response.json();
-  const now = data.current; // e.g. {"temperature_2m":3.2, "weather_code":61, "wind_speed_10m":12.4}
+  const now = data.current;
+  if (!now || typeof now.temperature_2m !== "number") {
+    throw new Error("No weather in the answer");
+  } // e.g. {"temperature_2m":3.2, "weather_code":61, "wind_speed_10m":12.4}
 
   return {
     celsius: Math.round(now.temperature_2m),
@@ -243,13 +287,33 @@ function showColumns() {
       box.appendChild(removeButton);
 
       // Lines in the same order in every column, so they line up for comparing
-      const w = city.weather;
       addLine(box, "name", city.name);
       addLine(box, "region", city.region);
-      addLine(box, "temp", w ? w.celsius + " °C / " + w.fahrenheit + " °F" : "...");
-      addLine(box, "", w ? w.description : "...");
-      addLine(box, "", "Wind " + (w ? w.wind : "...") + " km/h");
-      addLine(box, "", "Elev. " + (city.elevation !== null ? city.elevation : "...") + " m");
+
+      const w = city.weather;
+      if (w === null) {
+        // still loading
+        addLine(box, "temp", "...");
+        addLine(box, "", "...");
+        addLine(box, "", "Wind ... km/h");
+      } else if (w === "error") {
+        addLine(box, "temp", "Not available");
+        addLine(box, "", "Weather not available");
+        addLine(box, "", "Wind not available");
+      } else {
+        addLine(box, "temp", w.celsius + " °C / " + w.fahrenheit + " °F");
+        addLine(box, "", w.description);
+        addLine(box, "", "Wind " + w.wind + " km/h");
+      }
+
+      if (city.elevation === null) {
+        addLine(box, "", "Elev. ... m");
+      } else if (city.elevation === "error") {
+        addLine(box, "", "Elev. not available");
+      } else {
+        addLine(box, "", "Elev. " + city.elevation + " m");
+      }
+
       addLine(box, "coords", city.lat + ", " + city.lon);
     }
 

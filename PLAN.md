@@ -54,7 +54,7 @@ Test each step in the browser, then commit it to Git.
   *Test:* add 4 cities, add a 5th (the oldest is replaced), click ×, check phone view (F12, then Ctrl+Shift+M).
 - [x] **4c. Remember the 4 cities:** save each city's name and coordinates in the browser's storage (localStorage) whenever a city is added or removed. When the page opens, bring the cities back and fetch fresh elevation and weather.
   *Test:* add cities, reload the page, and check that they come back with current weather.
-- [ ] **5. Loading and error messages:** "Loading…", "No places found" and "No internet connection".
+- [x] **5. Loading and error messages:** "Loading…", "No places found" and "No internet connection".
   *Test:* search "xyzxyz", then try with Wi-Fi off.
 - [ ] **6. GPS location:** a "Use my location" button with coordinates rounded to about 1 km.
   *Test:* allow the permission once, and deny it once.
