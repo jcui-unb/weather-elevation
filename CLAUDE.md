@@ -16,3 +16,4 @@
 ## Code rules
 - Keep everything simple: plain HTML, CSS, and JavaScript. No frameworks.
 - Never put secrets or personal data in the code.
+- When `style.css` or `app.js` changes, raise the `?v=` number on their links in `index.html`, so phones load the new version.
