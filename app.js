@@ -158,6 +158,8 @@ async function loadCityData(city) {
 
   try {
     city.weather = await getWeather(city.lat, city.lon);
+    city.timeZone = city.weather.timeZone; // e.g. "Asia/Tokyo", used for the local time
+    saveColumns(); // remember the time zone, so local time shows right away next visit
   } catch (error) {
     city.weather = "error";
     statusText.textContent = OFFLINE_MESSAGE;
@@ -165,7 +167,7 @@ async function loadCityData(city) {
   showColumns();
 }
 
-// Save the 4 cities (name and coordinates only) in the browser's storage
+// Save the 4 cities (name, coordinates and time zone only) in the browser's storage
 function saveColumns() {
   const toSave = columns.map(function (city) {
     if (city === null) {
@@ -177,6 +179,7 @@ function saveColumns() {
       lat: city.lat,
       lon: city.lon,
       order: city.order,
+      timeZone: city.timeZone,
     };
   });
 
@@ -235,12 +238,14 @@ async function getElevation(lat, lon) {
   return Math.round(data.elevation[0]);
 }
 
-// Ask Open-Meteo for the current weather
+// Ask Open-Meteo for the current weather, plus today's low and high
 async function getWeather(lat, lon) {
   const url =
     "https://api.open-meteo.com/v1/forecast?latitude=" + lat +
     "&longitude=" + lon +
-    "&current=temperature_2m,weather_code,wind_speed_10m&timezone=auto";
+    "&current=temperature_2m,weather_code,wind_speed_10m" +
+    "&daily=temperature_2m_max,temperature_2m_min&forecast_days=1" +
+    "&timezone=auto"; // "auto" = use the city's own time zone, so "today" is the city's day
 
   const response = await fetch(url);
   if (!response.ok) {
@@ -252,12 +257,37 @@ async function getWeather(lat, lon) {
     throw new Error("No weather in the answer");
   } // e.g. {"temperature_2m":3.2, "weather_code":61, "wind_speed_10m":12.4}
 
+  // Today's low and high, e.g. "daily": {"temperature_2m_min":[8.3], "temperature_2m_max":[18.8]}
+  const daily = data.daily || {};
+  const lows = daily.temperature_2m_min || [];
+  const highs = daily.temperature_2m_max || [];
+
   return {
     celsius: Math.round(now.temperature_2m),
-    fahrenheit: Math.round(now.temperature_2m * 9 / 5 + 32),
+    low: typeof lows[0] === "number" ? Math.round(lows[0]) : null,
+    high: typeof highs[0] === "number" ? Math.round(highs[0]) : null,
     description: weatherWords[now.weather_code] || "Unknown weather",
     wind: Math.round(now.wind_speed_10m),
+    timeZone: data.timezone, // e.g. "Asia/Tokyo"
   };
+}
+
+// The current time in a city's time zone, e.g. "Thu 21:05"
+function localTime(timeZone) {
+  if (!timeZone) {
+    return null;
+  }
+  try {
+    return new Intl.DateTimeFormat("en-GB", {
+      timeZone: timeZone,
+      weekday: "short",
+      hour: "2-digit",
+      minute: "2-digit",
+      hour12: false,
+    }).format(new Date());
+  } catch (error) {
+    return null; // unknown time zone name
+  }
 }
 
 // Redraw all 4 columns from the "columns" list
@@ -290,43 +320,58 @@ function showColumns() {
       addLine(box, "name", city.name);
       addLine(box, "region", city.region);
 
+      // Row: temperature (big) + today's low and high (small), e.g. "0 °C (Low -3 °C · High 4 °C)"
+      // Row: weather and wind, e.g. "Partly cloudy · Wind 2 km/h"
       const w = city.weather;
       if (w === null) {
         // still loading
         addLine(box, "temp", "...");
-        addLine(box, "", "...");
-        addLine(box, "", "Wind ... km/h");
+        addLine(box, "", "... · Wind ... km/h");
       } else if (w === "error") {
         addLine(box, "temp", "Not available");
         addLine(box, "", "Weather not available");
-        addLine(box, "", "Wind not available");
       } else {
-        addLine(box, "temp", w.celsius + " °C / " + w.fahrenheit + " °F");
-        addLine(box, "", w.description);
-        addLine(box, "", "Wind " + w.wind + " km/h");
+        const tempLine = addLine(box, "temp", w.celsius + " °C");
+        if (w.low !== null && w.high !== null) {
+          const lowHigh = document.createElement("span");
+          lowHigh.className = "low-high";
+          lowHigh.textContent = " (Low " + w.low + " °C · High " + w.high + " °C)";
+          tempLine.appendChild(lowHigh);
+        }
+        addLine(box, "", w.description + " · Wind " + w.wind + " km/h");
       }
 
+      // Row: coordinates and elevation, e.g. "46.02, 7.75 · 1608 m"
+      let elevation = city.elevation + " m";
       if (city.elevation === null) {
-        addLine(box, "", "Elev. ... m");
+        elevation = "... m";
       } else if (city.elevation === "error") {
-        addLine(box, "", "Elev. not available");
-      } else {
-        addLine(box, "", "Elev. " + city.elevation + " m");
+        elevation = "elevation not available";
       }
+      addLine(box, "", city.lat + ", " + city.lon + " · " + elevation);
 
-      addLine(box, "coords", city.lat + ", " + city.lon);
+      // Row: local time, e.g. "Local time: Thu 21:05"
+      const time = localTime(city.timeZone);
+      if (time !== null) {
+        addLine(box, "", "Local time: " + time);
+      } else if (w === null) {
+        addLine(box, "", "Local time: ...");
+      } else {
+        addLine(box, "", "Local time not available");
+      }
     }
 
     compareArea.appendChild(box);
   }
 }
 
-// Add one line of text to a column
+// Add one line of text to a column (and give it back, in case more is added to it)
 function addLine(box, className, text) {
   const line = document.createElement("p");
   line.className = className;
   line.textContent = text;
   box.appendChild(line);
+  return line;
 }
 
 // Run the search when the button is clicked...
@@ -342,3 +387,6 @@ cityInput.addEventListener("keydown", function (event) {
 // When the page first opens: show the 4 columns, then bring back any saved cities
 showColumns();
 loadSavedColumns();
+
+// Redraw every 10 seconds so the local times stay current (no new internet requests)
+setInterval(showColumns, 10000);

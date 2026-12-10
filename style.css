@@ -108,8 +108,7 @@ h1 {
   padding-right: 20px; /* leave room for the × button */
 }
 
-.column .region,
-.column .coords {
+.column .region {
   font-size: 0.8rem;
   color: #777;
 }
@@ -118,6 +117,13 @@ h1 {
   font-size: 1.3rem;
   font-weight: bold;
   margin: 10px 0 6px;
+}
+
+/* "(Low ... · High ...)" after the big temperature: smaller and not bold */
+.column .low-high {
+  font-size: 0.8rem;
+  font-weight: normal;
+  color: #555;
 }
 
 /* The × button */

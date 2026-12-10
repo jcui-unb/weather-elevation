@@ -5,9 +5,11 @@
 - A search box with a "Search" button for typing a city name
 - A list of up to 5 matching places to click (e.g. "Paris, France" and "Paris, Texas, United States")
 - 4 columns side by side to compare cities, each showing:
-  - place name and coordinates
-  - elevation in meters
-  - current weather: temperature in °C and °F (e.g. "3 °C / 37 °F"), a short description, and wind speed in km/h
+  - place name and region
+  - temperature with today's low and high, e.g. "0 °C (Low −3 °C · High 4 °C)"
+  - weather and wind, e.g. "Partly cloudy · Wind 2 km/h"
+  - coordinates and elevation, e.g. "46.02, 7.75 · 1608 m"
+  - local time, e.g. "Local time: Thu 21:05"
 - A status line for "Loading…", the update time, or a friendly error message
 - Later: a "Use my location" button (shows coordinates instead of a city name)
 
@@ -35,7 +37,8 @@ https://api.open-meteo.com/v1/forecast?latitude=52.52&longitude=13.41&current=te
 ```
 
 Notes:
-- Fahrenheit is calculated in `app.js`: °F = °C × 9 ÷ 5 + 32.
+- The weather call also asks for today's low and high (`&daily=temperature_2m_max,temperature_2m_min&forecast_days=1`). Its answer includes the city's time zone (e.g. "Asia/Tokyo"), which the browser uses to show local time.
+- Fahrenheit was shown in step 4 and removed in step 4d.
 - `weather_code` is a number that `app.js` turns into words (e.g. 61 → "Light rain").
 - GPS coordinates are rounded to 2 decimal places (about 1 km) before sending, for privacy.
 
@@ -54,6 +57,8 @@ Test each step in the browser, then commit it to Git.
   *Test:* add 4 cities, add a 5th (the oldest is replaced), click ×, check phone view (F12, then Ctrl+Shift+M).
 - [x] **4c. Remember the 4 cities:** save each city's name and coordinates in the browser's storage (localStorage) whenever a city is added or removed. When the page opens, bring the cities back and fetch fresh elevation and weather.
   *Test:* add cities, reload the page, and check that they come back with current weather.
+- [x] **4d. Simpler, richer columns:** remove °F; add today's low and high next to the temperature; put weather + wind on one row and coordinates + elevation on one row; add the city's local time (24-hour, with weekday, kept up to date).
+  *Test:* add Zermatt, Tokyo, New York and Sydney; check low ≤ current ≤ high, different local times, and that times change after a minute.
 - [x] **5. Loading and error messages:** "Loading…", "No places found" and "No internet connection".
   *Test:* search "xyzxyz", then try with Wi-Fi off.
 - [ ] **6. GPS location:** a "Use my location" button with coordinates rounded to about 1 km.
