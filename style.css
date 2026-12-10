@@ -108,6 +108,14 @@ h1 {
   padding-right: 20px; /* leave room for the × button */
 }
 
+/* Small flag in front of the city name, about the height of the text */
+.flag {
+  height: 1em;
+  vertical-align: -0.1em;
+  margin-right: 6px;
+  border: 1px solid #ccc; /* so white flags (like London's) still show an edge */
+}
+
 .column .region {
   font-size: 0.8rem;
   color: #777;
@@ -140,6 +148,28 @@ h1 {
 
 .remove:hover {
   color: #c00;
+}
+
+/* "Reset to default cities": a quiet text-style button */
+.reset {
+  border: none;
+  background: none;
+  padding: 0;
+  margin-bottom: 8px;
+  color: #0057b8;
+  font-size: 0.9rem;
+  cursor: pointer;
+  text-decoration: underline;
+}
+
+/* Image credits at the very bottom */
+.credits {
+  font-size: 0.75rem;
+  color: #888;
+}
+
+.credits a {
+  color: #888;
 }
 
 /* Small grey status line at the bottom */

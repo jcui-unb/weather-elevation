@@ -59,6 +59,10 @@ Test each step in the browser, then commit it to Git.
   *Test:* add cities, reload the page, and check that they come back with current weather.
 - [x] **4d. Simpler, richer columns:** remove °F; add today's low and high next to the temperature; put weather + wind on one row and coordinates + elevation on one row; add the city's local time (24-hour, with weekday, kept up to date).
   *Test:* add Zermatt, Tokyo, New York and Sydney; check low ≤ current ≤ high, different local times, and that times change after a minute.
+- [x] **4e. Default cities:** when nothing is saved, show Vancouver (BC), Edmonton (AB), London (ON) and Fredericton (NB). A "Reset to default cities" button puts them back at any time. Once the user changes the list, their own list is kept.
+  *Test:* click Reset; change a city and reload (change is kept); open a private window (defaults appear).
+- [x] **4f. City flags:** small flag before the name of the 4 default cities (Edmonton uses Alberta's provincial flag). Images are in `flags/`, from Wikimedia Commons, with credits at the bottom of the page. Other cities show no flag.
+  *Test:* click Reset; each default city shows its flag; add another city (no flag); check the credits line.
 - [x] **5. Loading and error messages:** "Loading…", "No places found" and "No internet connection".
   *Test:* search "xyzxyz", then try with Wi-Fi off.
 - [ ] **6. GPS location:** a "Use my location" button with coordinates rounded to about 1 km.

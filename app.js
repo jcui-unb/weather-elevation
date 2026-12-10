@@ -47,6 +47,24 @@ let addCounter = 0; // goes up by 1 for each city added, so we know which is old
 // The name under which the 4 cities are saved in the browser's storage
 const STORAGE_KEY = "weather-elevation-cities";
 
+// Flag images for the default cities, found by "name|region".
+// Edmonton uses Alberta's provincial flag. Credits are at the bottom of index.html.
+const FLAGS = {
+  "Vancouver|British Columbia, Canada": { src: "flags/vancouver.svg", alt: "Flag of Vancouver" },
+  "Edmonton|Alberta, Canada": { src: "flags/alberta.svg", alt: "Flag of Alberta" },
+  "London|Ontario, Canada": { src: "flags/london-on.svg", alt: "Flag of London, Ontario" },
+  "Fredericton|New Brunswick, Canada": { src: "flags/fredericton.png", alt: "Flag of Fredericton" },
+};
+
+// Cities shown when nothing is saved yet, or after "Reset to default cities"
+// (coordinates rounded to 2 decimals, from Open-Meteo's city search)
+const DEFAULT_CITIES = [
+  { name: "Vancouver", region: "British Columbia, Canada", lat: "49.25", lon: "-123.12", timeZone: "America/Vancouver" },
+  { name: "Edmonton", region: "Alberta, Canada", lat: "53.55", lon: "-113.47", timeZone: "America/Edmonton" },
+  { name: "London", region: "Ontario, Canada", lat: "42.98", lon: "-81.23", timeZone: "America/Toronto" },
+  { name: "Fredericton", region: "New Brunswick, Canada", lat: "45.95", lon: "-66.67", timeZone: "America/Moncton" },
+];
+
 // Ask Open-Meteo for places that match the typed name
 async function searchCity() {
   const name = cityInput.value.trim();
@@ -190,16 +208,36 @@ function saveColumns() {
   }
 }
 
-// When the page opens, bring back the saved cities and fetch fresh data for them
+// Fill the 4 columns with the default cities, save them, and fetch their data
+function useDefaultCities() {
+  for (let i = 0; i < columns.length; i++) {
+    const city = Object.assign({}, DEFAULT_CITIES[i]); // a copy, so the defaults stay unchanged
+    city.order = i + 1; // Vancouver counts as the oldest, so it is replaced first
+    city.elevation = null;
+    city.weather = null;
+    columns[i] = city;
+  }
+  addCounter = columns.length;
+
+  saveColumns();
+  showColumns();
+  for (const city of columns) {
+    loadCityData(city);
+  }
+}
+
+// When the page opens, bring back the saved cities and fetch fresh data for them.
+// If nothing is saved yet (first visit), show the default cities instead.
 function loadSavedColumns() {
   let saved = null;
   try {
     saved = JSON.parse(localStorage.getItem(STORAGE_KEY));
   } catch (error) {
-    return; // nothing usable saved, so start with empty columns
+    saved = null; // storage blocked or unreadable
   }
 
   if (!Array.isArray(saved) || saved.length !== columns.length) {
+    useDefaultCities();
     return;
   }
 
@@ -317,7 +355,16 @@ function showColumns() {
       box.appendChild(removeButton);
 
       // Lines in the same order in every column, so they line up for comparing
-      addLine(box, "name", city.name);
+      // City name, with a small flag in front if we have one for this city
+      const nameLine = addLine(box, "name", city.name);
+      const flag = FLAGS[city.name + "|" + city.region];
+      if (flag) {
+        const img = document.createElement("img");
+        img.className = "flag";
+        img.src = flag.src;
+        img.alt = flag.alt;
+        nameLine.prepend(img);
+      }
       addLine(box, "region", city.region);
 
       // Row: temperature (big) + today's low and high (small), e.g. "0 °C (Low -3 °C · High 4 °C)"
@@ -373,6 +420,9 @@ function addLine(box, className, text) {
   box.appendChild(line);
   return line;
 }
+
+// "Reset to default cities" button
+document.getElementById("reset-button").addEventListener("click", useDefaultCities);
 
 // Run the search when the button is clicked...
 searchButton.addEventListener("click", searchCity);
