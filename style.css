@@ -40,6 +40,14 @@ h1 {
   cursor: pointer;
 }
 
+/* "Use my location" button, on its own row under the search box */
+.location {
+  margin-top: 8px;
+  padding: 8px 16px;
+  font-size: 1rem;
+  cursor: pointer;
+}
+
 /* List of matching places */
 #matches {
   padding-left: 20px;

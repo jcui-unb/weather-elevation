@@ -65,7 +65,7 @@ Test each step in the browser, then commit it to Git.
   *Test:* click Reset; each default city shows its flag; add another city (no flag); check the credits line.
 - [x] **5. Loading and error messages:** "Loading…", "No places found" and "No internet connection".
   *Test:* search "xyzxyz", then try with Wi-Fi off.
-- [ ] **6. GPS location:** a "Use my location" button with coordinates rounded to about 1 km.
+- [x] **6. GPS location:** a "Use my location" button with coordinates rounded to about 1 km.
   *Test:* allow the permission once, and deny it once.
 
 ## Later

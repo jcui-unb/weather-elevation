@@ -4,9 +4,9 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Weather &amp; Elevation Here</title>
-  <!-- "?v=2" is a version number: raise it whenever style.css or app.js changes,
+  <!-- "?v=3" is a version number: raise it whenever style.css or app.js changes,
        so browsers download the new file instead of using an old saved copy -->
-  <link rel="stylesheet" href="style.css?v=2">
+  <link rel="stylesheet" href="style.css?v=3">
 </head>
 <body>
   <main class="card">
@@ -17,6 +17,9 @@
       <input id="city-input" type="text" placeholder="Type a city, e.g. Paris">
       <button id="search-button" type="button">Search</button>
     </div>
+
+    <!-- Adds a "My location" column using the device's location (asks permission first) -->
+    <button id="location-button" type="button" class="location">📍 Use my location</button>
 
     <!-- Matching places will appear here -->
     <ul id="matches"></ul>
@@ -39,6 +42,6 @@
     </p>
   </main>
 
-  <script src="app.js?v=2"></script>
+  <script src="app.js?v=3"></script>
 </body>
 </html>

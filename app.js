@@ -421,6 +421,57 @@ function addLine(box, className, text) {
   return line;
 }
 
+// The name used for the column that shows where you are
+const MY_LOCATION = "My location";
+
+// Ask the browser where we are, then add (or update) the "My location" column
+function useMyLocation() {
+  if (!navigator.geolocation) {
+    statusText.textContent = "This browser cannot share your location.";
+    return;
+  }
+
+  statusText.textContent = "Finding your location…";
+
+  navigator.geolocation.getCurrentPosition(
+    // Success: we got a position
+    function (position) {
+      // Remove an older "My location" column, so there is only ever one
+      for (let i = 0; i < columns.length; i++) {
+        if (columns[i] !== null && columns[i].name === MY_LOCATION) {
+          columns[i] = null;
+        }
+      }
+
+      // addCity rounds the coordinates to 2 decimals (about 1 km) before anything is sent
+      addCity({
+        name: MY_LOCATION,
+        admin1: "Near you (about 1 km)",
+        latitude: position.coords.latitude,
+        longitude: position.coords.longitude,
+      });
+      statusText.textContent = "Added your location (rounded to about 1 km).";
+    },
+
+    // Failure: explain why in simple words
+    function (error) {
+      if (error.code === error.PERMISSION_DENIED) {
+        statusText.textContent =
+          "Location permission was denied. You can allow it in your browser settings.";
+      } else if (error.code === error.TIMEOUT) {
+        statusText.textContent = "Finding your location took too long. Please try again.";
+      } else {
+        statusText.textContent = "Your location could not be found. Please try again.";
+      }
+    },
+
+    // Options: give up after 15 seconds; a position up to 5 minutes old is fine
+    { timeout: 15000, maximumAge: 300000 }
+  );
+}
+
+document.getElementById("location-button").addEventListener("click", useMyLocation);
+
 // "Reset to default cities" button
 document.getElementById("reset-button").addEventListener("click", useDefaultCities);
 
